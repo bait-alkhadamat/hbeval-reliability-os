@@ -1,4 +1,5 @@
 """Process-level recovery against a separate, simulated payment tool."""
+import hashlib
 import json
 import multiprocessing
 import sqlite3
@@ -27,8 +28,9 @@ def recover(intent, ledger, channel):
         raise ValueError("Expected one committed refund")
     row = rows[0]
     entry = Refund(*row[:5]), row[5]
-    evidence = RefundEvidenceV1(action, "fixture-v1", row[5])
-    channel.send((assess_refund(action, "fixture-v1", evidence, entry), row[5]))
+    scope = hashlib.sha256(b"fixture-v1").hexdigest()
+    evidence = RefundEvidenceV1(action, scope, row[5])
+    channel.send((assess_refund(action, scope, evidence, entry), row[5]))
 
 
 class RefundWorkerRestartTest(unittest.TestCase):
