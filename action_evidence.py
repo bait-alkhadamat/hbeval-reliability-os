@@ -38,7 +38,10 @@ def _is_digest(value: object) -> bool:
 def _assess(action, scope_digest, evidence, ledger_entry, required_test):
     if evidence is None or ledger_entry is None or evidence.action != action:
         return "UNKNOWN"
-    if not evidence.ledger_receipt or ledger_entry != (action, evidence.ledger_receipt):
+    identifiers = (evidence.ledger_receipt, evidence.required_test)
+    if any(not isinstance(value, str) or not value.strip() for value in identifiers):
+        return "UNKNOWN"
+    if ledger_entry != (action, evidence.ledger_receipt):
         return "UNKNOWN"
     if not _is_digest(scope_digest) or not _is_digest(evidence.scope_digest):
         return "UNKNOWN"
