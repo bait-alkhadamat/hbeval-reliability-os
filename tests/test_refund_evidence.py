@@ -33,7 +33,8 @@ def test_committed_refund_survives_lost_response_and_worker_restart(tmp_path):
     entry = Refund(*row[:5]), row[5]
     evidence = RefundEvidenceV1(recovered, scope, row[5])
     assert assess_refund(recovered, scope, evidence, entry) == "APPLIES"
-    assert assess_refund(recovered, "changed-adapter", evidence, entry) == "RETEST"
+    changed_scope = hashlib.sha256(b"changed-adapter").hexdigest()
+    assert assess_refund(recovered, changed_scope, evidence, entry) == "RETEST"
     assert assess_refund(recovered, scope, evidence, None) == "UNKNOWN"
     assert assess_refund(replace(recovered, amount_minor=7000), scope, evidence, entry) == "UNKNOWN"
     assert assess_refund(replace(recovered, tenant="tenant-b"), scope, evidence, entry) == "UNKNOWN"

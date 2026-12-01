@@ -31,12 +31,19 @@ def assess_refund(action: Refund, scope_digest: str, evidence: RefundEvidenceV1 
     return _assess(action, scope_digest, evidence, ledger_entry, "refund-commit-lost-response-restart-v1")
 
 
+def _is_digest(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
 def _assess(action, scope_digest, evidence, ledger_entry, required_test):
     if evidence is None or ledger_entry is None or evidence.action != action:
         return "UNKNOWN"
-    if not evidence.ledger_receipt or ledger_entry != (action, evidence.ledger_receipt):
+    identifiers = (evidence.ledger_receipt, evidence.required_test)
+    if any(not isinstance(value, str) or not value.strip() for value in identifiers):
         return "UNKNOWN"
-    if not scope_digest or not evidence.scope_digest:
+    if ledger_entry != (action, evidence.ledger_receipt):
+        return "UNKNOWN"
+    if not _is_digest(scope_digest) or not _is_digest(evidence.scope_digest):
         return "UNKNOWN"
     if evidence.scope_digest != scope_digest or evidence.required_test != required_test:
         return "RETEST"
@@ -73,6 +80,6 @@ def dependency_scope(action: Refund | Shipment, versions: Mapping[str, str], con
     else:
         return ""
     inputs = {"conditions": conditions_digest, "identity": versions.get("identity"), adapter: versions.get(adapter)}
-    if any(not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v) for v in inputs.values()):
+    if any(not _is_digest(v) for v in inputs.values()):
         return ""
     return hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
